@@ -11,29 +11,11 @@ class World():
     """Environment that wraps around the Carla-API
     """
 
-    def __init__(self, server_ip:str='127.0.0.1', port:int=2000,
-        timeout:float=5.0, map:str='Town04', image_height:int=480,
-        image_width:int=640, fov:int=110,
-        time_difference:float=0.01) -> None:
-        """Constructor
-
-        Args:
-            server_ip (str, optional): IP address of the server running Carla.
-                Defaults to '127.0.0.1'.
-            port (int, optional): Port used to communicate with the server.
-                Defaults to 2000.
-            timeout (float, optional): Time difference after which the
-                connection attempt with the server is aborted. Note that several
-                attempts may be needed. Defaults to 5.0.
-            map (str, optional): Map to be used. The available options depend on
-                the Carla simulator used. Defaults to 'Town04'.
-            image_height (int, optional): Height of the image to return.
-                Defaults to 480.
-            image_width (int, optional): Width of the image to return. Defaults
-                to 640.
-            fov (int, optional): Field of view of the camera. Defaults to 110.
-            time_difference (float, optional): Difference of time simulated at
-                each step. Defaults to 0.01.
+    def __init__(self, server_ip: str = '127.0.0.1', port: int = 2000,
+                 timeout: float = 5.0, map: str = 'Town04', image_height: int = 480,
+                 image_width: int = 640, fov: int = 110,
+                 time_difference: float = 0.01) -> None:
+        """构造函数 (已修复超时问题)
         """
 
         self.image_height = image_height
@@ -42,9 +24,16 @@ class World():
         self.lane = Lane(height=self.image_height, width=self.image_width)
 
         self.fov = fov
+        # 1. 连接客户端
         self.client = carla.Client(server_ip, port)
-        self.client.set_timeout(timeout)
+
+        # === 关键修改：在这里设置 30 秒超时 ===
+        self.client.set_timeout(30.0)
+        # ==================================
+
+        # 2. 加载地图 (现在应该不会报错了)
         self.world = self.client.load_world(map)
+
         settings = self.world.get_settings()
         settings.fixed_delta_seconds = time_difference
         # Client and server work synchronously.
